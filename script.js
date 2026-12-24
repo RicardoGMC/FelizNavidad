@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'navidad_equipo_wishes_v1';
-  const CHEERS_KEY = 'navidad_equipo_cheers_v1';
+  const STORAGE_KEY = 'navidad_equipo_wishes_v2';
+  const CHEERS_KEY = 'navidad_equipo_cheers_v2';
 
   /* =========================================================================
      1. CANVAS SNOWFALL, GOLDEN STARDUST & FIREWORKS ENGINE
@@ -370,89 +370,29 @@
   setInterval(updateCountdown, 1000);
 
   /* =========================================================================
-     4. INTERACTIVE CHRISTMAS TREE & WISH WALL
+     4. INTERACTIVE CHRISTMAS TREE & WISH WALL (STARTS AT 0 PER USER)
      ========================================================================= */
-  const defaultWishes = [
-    {
-      id: 'w-ricardo',
-      author: 'Ricardo Montecinos',
-      tag: 'Saludo Especial',
-      color: '#f5c84c',
-      text: 'Gracias a cada uno por su dedicación, talento y calidad humana durante todo el año. ¡Que tengan una muy Feliz Navidad y un extraordinario Año Nuevo!',
-      x: 210,
-      y: 212,
-      cheers: 18,
-      featured: true
-    },
-    {
-      id: 'w-companerismo',
-      author: 'Espíritu de Equipo',
-      tag: 'Compañerismo',
-      color: '#ef476f',
-      text: 'Que nunca nos falten las risas compartidas, el apoyo mutuo en los retos y la satisfacción de crecer juntos cada día.',
-      x: 168,
-      y: 142,
-      cheers: 12
-    },
-    {
-      id: 'w-gratitud',
-      author: 'Gratitud Compartida',
-      tag: 'Gratitud',
-      color: '#2ec4b6',
-      text: 'Por cada mano tendida y cada meta alcanzada codo a codo: gracias por hacer que trabajar juntos sea un verdadero orgullo.',
-      x: 256,
-      y: 282,
-      cheers: 9
-    },
-    {
-      id: 'w-hogar',
-      author: 'Paz y Familia',
-      tag: 'Hogar',
-      color: '#60a5fa',
-      text: 'Que estas fiestas regalen descanso, abrazos sinceros y momentos inolvidables alrededor de la mesa con sus seres queridos.',
-      x: 144,
-      y: 292,
-      cheers: 11
-    },
-    {
-      id: 'w-futuro',
-      author: 'Nuevas Metas',
-      tag: 'Año Nuevo',
-      color: '#c084fc',
-      text: 'Que el nuevo año llegue cargado de salud, proyectos inspiradores y muchas razones para celebrar.',
-      x: 278,
-      y: 368,
-      cheers: 10
-    },
-    {
-      id: 'w-alegria',
-      author: 'Buenos Deseos',
-      tag: 'Alegría',
-      color: '#f5c84c',
-      text: 'Brindemos por lo aprendido, por lo superado y por todas las oportunidades brillantes que nos esperan.',
-      x: 136,
-      y: 374,
-      cheers: 8
-    }
-  ];
+  const defaultWishes = [];
 
   // Scenic coordinates on the pine tree for newly created ornaments
   const treeSpots = [
-    { x: 244, y: 146 }, { x: 185, y: 276 }, { x: 224, y: 310 },
-    { x: 188, y: 368 }, { x: 238, y: 376 }, { x: 162, y: 220 },
-    { x: 254, y: 218 }, { x: 210, y: 134 }, { x: 115, y: 356 },
-    { x: 300, y: 352 }
+    { x: 210, y: 212 }, { x: 168, y: 148 }, { x: 244, y: 148 },
+    { x: 160, y: 222 }, { x: 256, y: 220 }, { x: 144, y: 292 },
+    { x: 204, y: 282 }, { x: 262, y: 286 }, { x: 178, y: 342 },
+    { x: 234, y: 338 }, { x: 132, y: 374 }, { x: 192, y: 382 },
+    { x: 248, y: 378 }, { x: 288, y: 368 }, { x: 210, y: 134 },
+    { x: 115, y: 356 }
   ];
 
   function loadStoredWishes() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [...defaultWishes];
+      if (!raw) return [];
       const custom = JSON.parse(raw);
-      if (!Array.isArray(custom)) return [...defaultWishes];
-      return [...defaultWishes, ...custom];
+      if (!Array.isArray(custom)) return [];
+      return custom;
     } catch {
-      return [...defaultWishes];
+      return [];
     }
   }
 
@@ -460,8 +400,8 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const custom = raw ? JSON.parse(raw) : [];
-      custom.unshift(wish);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom.slice(0, 24)));
+      custom.push(wish);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom.slice(-30)));
     } catch {
       // Ignore storage quota errors in private browsing
     }
@@ -486,7 +426,7 @@
 
   let wishes = loadStoredWishes();
   let cheersMap = loadCheersMap();
-  let selectedWishId = wishes[0].id;
+  let selectedWishId = wishes.length > 0 ? wishes[wishes.length - 1].id : null;
   let pendingTreeCoords = null;
 
   const ornamentsLayer = document.getElementById('ornaments-layer');
@@ -497,12 +437,24 @@
   const popoverMessage = document.getElementById('popover-message');
   const wishesGrid = document.getElementById('wishes-grid');
 
+  function updateEmptyPopoverState() {
+    popoverDot.style.background = '#f5c84c';
+    popoverDot.style.color = '#f5c84c';
+    popoverAuthor.textContent = 'Árbol listo para decorar';
+    popoverTag.textContent = '0 esferas';
+    popoverMessage.textContent = 'Aún no hay esferas en el árbol. Toca una rama o escribe tu deseo en el formulario para colgar la primera.';
+  }
+
   function selectOrnament(wish, animate = true) {
+    if (!wish) {
+      updateEmptyPopoverState();
+      return;
+    }
     selectedWishId = wish.id;
     popoverDot.style.background = wish.color;
     popoverDot.style.color = wish.color;
     popoverAuthor.textContent = wish.author;
-    popoverTag.textContent = wish.tag || 'Deseo del equipo';
+    popoverTag.textContent = `${wishes.length} ${wishes.length === 1 ? 'esfera' : 'esferas'}`;
     popoverMessage.textContent = wish.text;
 
     if (animate) {
@@ -519,6 +471,15 @@
   function renderTreeOrnaments(newestId = null) {
     const svgNS = 'http://www.w3.org/2000/svg';
     ornamentsLayer.innerHTML = '';
+
+    if (pendingTreeCoords) {
+      const marker = document.createElementNS(svgNS, 'circle');
+      marker.setAttribute('class', 'pending-spot-ring');
+      marker.setAttribute('cx', String(pendingTreeCoords.x));
+      marker.setAttribute('cy', String(pendingTreeCoords.y));
+      marker.setAttribute('r', '13');
+      ornamentsLayer.appendChild(marker);
+    }
 
     wishes.forEach((wish) => {
       const g = document.createElementNS(svgNS, 'g');
@@ -576,10 +537,20 @@
 
   function renderWishesWall() {
     wishesGrid.innerHTML = '';
-    const ordered = [
-      ...wishes.filter((w) => w.featured),
-      ...wishes.filter((w) => !w.featured).reverse()
-    ];
+
+    if (wishes.length === 0) {
+      const emptyBox = document.createElement('div');
+      emptyBox.className = 'wishes-empty';
+      emptyBox.innerHTML = `
+        <span class="wishes-empty-icon" aria-hidden="true">🎄</span>
+        <p>Aún no has colgado ninguna esfera. ¡Agrega tu primer deseo en el árbol para inaugurarlo!</p>
+        <a href="#arbol-section" class="btn btn-glass">✨ Colgar mi primera esfera</a>
+      `;
+      wishesGrid.appendChild(emptyBox);
+      return;
+    }
+
+    const ordered = [...wishes].reverse();
 
     ordered.forEach((wish) => {
       const card = document.createElement('article');
@@ -662,6 +633,7 @@
       x: Math.round(Math.min(325, Math.max(95, svgP.x))),
       y: Math.round(Math.min(400, Math.max(115, svgP.y)))
     };
+    renderTreeOrnaments();
     launchFirework(e.clientX, e.clientY, ['#ffe28a', selectedColor]);
     treeHint.textContent = '📍 ¡Punto elegido en el árbol! Completa tu deseo en el formulario para colgar tu esfera ahí.';
     if (!authorInput.value.trim()) {
@@ -788,7 +760,7 @@
 
   applyTreeLights('warm');
   renderTreeOrnaments();
-  selectOrnament(wishes[0], false);
+  selectOrnament(wishes.length > 0 ? wishes[wishes.length - 1] : null, false);
   renderWishesWall();
 
   /* =========================================================================
