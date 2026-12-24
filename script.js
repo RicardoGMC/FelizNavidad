@@ -370,9 +370,9 @@
   setInterval(updateCountdown, 1000);
 
   /* =========================================================================
-     4. INTERACTIVE CHRISTMAS TREE & WISH WALL (STARTS AT 0 PER USER)
+     4. INTERACTIVE CHRISTMAS TREE & WISH WALL (SHARED MULTI-DEVICE SYNC)
      ========================================================================= */
-  const defaultWishes = [];
+  const isLocalFile = window.location.protocol === 'file:';
 
   // Scenic coordinates on the pine tree for newly created ornaments
   const treeSpots = [
@@ -384,26 +384,24 @@
     { x: 115, y: 356 }
   ];
 
-  function loadStoredWishes() {
+  function loadLocalWishesFallback() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const custom = JSON.parse(raw);
-      if (!Array.isArray(custom)) return [];
-      return custom;
+      return Array.isArray(custom) ? custom : [];
     } catch {
       return [];
     }
   }
 
-  function saveCustomWish(wish) {
+  function saveLocalWishFallback(wish) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const custom = raw ? JSON.parse(raw) : [];
+      const custom = loadLocalWishesFallback();
       custom.push(wish);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom.slice(-30)));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom.slice(-50)));
     } catch {
-      // Ignore storage quota errors in private browsing
+      // Ignore storage errors
     }
   }
 
@@ -424,7 +422,8 @@
     }
   }
 
-  let wishes = loadStoredWishes();
+  let wishes = isLocalFile ? loadLocalWishesFallback() : [];
+  let recentOptimistic = new Map(); // id -> { wish, expiresAt }
   let cheersMap = loadCheersMap();
   let selectedWishId = wishes.length > 0 ? wishes[wishes.length - 1].id : null;
   let pendingTreeCoords = null;
@@ -582,18 +581,23 @@
       tag.className = 'wish-tag';
       tag.textContent = wish.tag || 'Deseo Navideño';
 
-      const extraCheers = cheersMap[wish.id] || 0;
-      const totalCheers = (wish.cheers || 1) + extraCheers;
+      const hasCheeredLocally = Boolean(cheersMap[wish.id]);
+      const totalCheers = isLocalFile
+        ? (wish.cheers || 1) + (cheersMap[wish.id] || 0)
+        : (wish.cheers || 1);
 
       const cheerBtn = document.createElement('button');
       cheerBtn.type = 'button';
-      cheerBtn.className = `cheer-btn${extraCheers > 0 ? ' cheered' : ''}`;
+      cheerBtn.className = `cheer-btn${hasCheeredLocally ? ' cheered' : ''}`;
       cheerBtn.innerHTML = `<span aria-hidden="true">❤️</span> <span>${totalCheers}</span>`;
       cheerBtn.setAttribute('aria-label', `Enviar cariño al deseo de ${wish.author}`);
 
-      cheerBtn.addEventListener('click', (e) => {
+      cheerBtn.addEventListener('click', async (e) => {
         cheersMap[wish.id] = (cheersMap[wish.id] || 0) + 1;
         saveCheersMap(cheersMap);
+        if (!isLocalFile) {
+          wish.cheers = (wish.cheers || 1) + 1;
+        }
         const rect = cheerBtn.getBoundingClientRect();
         launchFirework(
           rect.left + rect.width / 2,
@@ -605,6 +609,18 @@
           if (audioCtx) playMusicBoxNote(783.99, 200, 0.04);
         }
         renderWishesWall();
+
+        if (!isLocalFile) {
+          try {
+            await fetch('/api/wishes', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'cheer', wishId: wish.id })
+            });
+          } catch {
+            // Keep optimistic cheer visible
+          }
+        }
       });
 
       footer.appendChild(tag);
@@ -707,10 +723,62 @@
   });
 
   const ornamentForm = document.getElementById('ornament-form');
+  const ornamentSubmitBtn = ornamentForm.querySelector('button[type="submit"]');
   const formFeedback = document.getElementById('form-feedback');
+  let isSubmittingWish = false;
 
-  ornamentForm.addEventListener('submit', (e) => {
+  async function syncSharedWishes(isInitial = false) {
+    if (isLocalFile) return;
+    try {
+      const res = await fetch(isInitial ? '/api/wishes?fresh=1' : '/api/wishes', {
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data.wishes)) return;
+
+      const now = Date.now();
+      const serverIds = new Set(data.wishes.map((w) => w.id));
+      const merged = [...data.wishes];
+
+      for (const [id, entry] of recentOptimistic.entries()) {
+        if (serverIds.has(id) || now > entry.expiresAt) {
+          recentOptimistic.delete(id);
+        } else {
+          merged.push(entry.wish);
+        }
+      }
+
+      const prevIds = new Set(wishes.map((w) => w.id));
+      const newestIncoming = merged.filter((w) => !prevIds.has(w.id));
+      const changedCount =
+        merged.length !== wishes.length ||
+        merged.some((w, idx) => !wishes[idx] || w.id !== wishes[idx].id || w.cheers !== wishes[idx].cheers);
+
+      if (!changedCount && !isInitial) return;
+
+      wishes = merged;
+      const popId = (!isInitial && newestIncoming.length > 0)
+        ? newestIncoming[newestIncoming.length - 1].id
+        : null;
+
+      if (!selectedWishId && wishes.length > 0) {
+        selectedWishId = wishes[wishes.length - 1].id;
+      }
+
+      renderTreeOrnaments(popId);
+      const activeWish = wishes.find((w) => w.id === selectedWishId) || wishes[wishes.length - 1] || null;
+      selectOrnament(activeWish, Boolean(popId));
+      renderWishesWall();
+    } catch {
+      // Silent retry on next poll if offline
+    }
+  }
+
+  ornamentForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isSubmittingWish) return;
+
     const author = authorInput.value.trim();
     const text = wishInput.value.trim();
 
@@ -720,39 +788,82 @@
       return;
     }
 
-    const spot = pendingTreeCoords || treeSpots[(wishes.length - defaultWishes.length) % treeSpots.length];
+    const spot = pendingTreeCoords || treeSpots[wishes.length % treeSpots.length];
+    const chosenColor = selectedColor;
     pendingTreeCoords = null;
 
-    const newWish = {
-      id: `w-${Date.now()}`,
-      author,
-      tag: 'Nuevo Deseo',
-      color: selectedColor,
-      text,
-      x: spot.x,
-      y: spot.y,
-      cheers: 1
-    };
+    isSubmittingWish = true;
+    ornamentSubmitBtn.disabled = true;
+    formFeedback.style.color = '#fde68a';
+    formFeedback.textContent = 'Guardando tu esfera en el árbol compartido...';
 
-    wishes.push(newWish);
-    saveCustomWish(newWish);
-    renderTreeOrnaments(newWish.id);
-    selectOrnament(newWish, true);
+    let savedWish = null;
+
+    if (isLocalFile) {
+      savedWish = {
+        id: `w-${Date.now()}`,
+        author,
+        tag: 'Deseo Navideño',
+        color: chosenColor,
+        text,
+        x: spot.x,
+        y: spot.y,
+        cheers: 1
+      };
+      saveLocalWishFallback(savedWish);
+    } else {
+      try {
+        const res = await fetch('/api/wishes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create',
+            author,
+            text,
+            color: chosenColor,
+            x: spot.x,
+            y: spot.y
+          })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.wish) {
+          throw new Error(payload.error || 'Error al guardar');
+        }
+        savedWish = payload.wish;
+        recentOptimistic.set(savedWish.id, {
+          wish: savedWish,
+          expiresAt: Date.now() + 20000
+        });
+      } catch (err) {
+        isSubmittingWish = false;
+        ornamentSubmitBtn.disabled = false;
+        formFeedback.style.color = '#fda4af';
+        formFeedback.textContent = err.message || 'No se pudo conectar para guardar la esfera.';
+        return;
+      }
+    }
+
+    isSubmittingWish = false;
+    ornamentSubmitBtn.disabled = false;
+
+    wishes.push(savedWish);
+    renderTreeOrnaments(savedWish.id);
+    selectOrnament(savedWish, true);
     renderWishesWall();
 
     const treeRect = treeSvg.getBoundingClientRect();
     launchFirework(
-      treeRect.left + (spot.x / 420) * treeRect.width,
-      treeRect.top + (spot.y / 500) * treeRect.height,
-      [selectedColor, '#ffe28a', '#ffffff']
+      treeRect.left + (savedWish.x / 420) * treeRect.width,
+      treeRect.top + (savedWish.y / 500) * treeRect.height,
+      [chosenColor, '#ffe28a', '#ffffff']
     );
     playSparkleChime();
 
     wishInput.value = '';
     charCount.textContent = '0 / 150';
-    treeHint.textContent = '✨ ¡Tu esfera ya brilla en el árbol y en el muro de deseos!';
+    treeHint.textContent = '✨ ¡Tu esfera ya brilla en el árbol para todos los dispositivos!';
     formFeedback.style.color = '#6ee7b7';
-    formFeedback.textContent = '¡Gracias! Tu deseo fue colgado en el árbol.';
+    formFeedback.textContent = '¡Listo! Tu deseo ya es visible para todo el equipo.';
     setTimeout(() => {
       formFeedback.textContent = '';
     }, 4500);
@@ -762,6 +873,20 @@
   renderTreeOrnaments();
   selectOrnament(wishes.length > 0 ? wishes[wishes.length - 1] : null, false);
   renderWishesWall();
+
+  if (!isLocalFile) {
+    syncSharedWishes(true);
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncSharedWishes(false);
+      }
+    }, 8000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncSharedWishes(false);
+      }
+    });
+  }
 
   /* =========================================================================
      5. INTERACTIVE SURPRISE GIFT BOX
