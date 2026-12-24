@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Feliz Navidad! — Ricardo Montecinos</title>
+  <meta name="description" content="Un saludo interactivo de Navidad y Año Nuevo lleno de buenos deseos para todo nuestro gran equipo — Ricardo Montecinos." />
+  <meta property="og:title" content="¡Feliz Navidad y Próspero Año Nuevo!" />
+  <meta property="og:description" content="Descubre este saludo navideño interactivo: decora el árbol, abre tu regalo sorpresa y comparte tus buenos deseos — Ricardo Montecinos." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffe48f'/%3E%3Cstop offset='100%25' stop-color='%23d49b27'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='32,4 39,23 60,24 43,37 49,58 32,46 15,58 21,37 4,24 25,23' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Aurora & Canvas Particle Layers -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Fixed Header with Ricardo Montecinos in the Top Corner -->
+  <header class="top-bar">
+    <div class="brand-corner" aria-label="Autor del saludo: Ricardo Montecinos">
+      <span class="brand-star" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <path d="M12 1.5l2.8 6.4 6.9.6-5.2 4.6 1.6 6.8L12 16.3 5.9 19.9l1.6-6.8-5.2-4.6 6.9-.6L12 1.5z" fill="currentColor"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <span class="brand-overline">Felices Fiestas</span>
+        <span class="brand-name">Ricardo Montecinos</span>
+      </div>
+    </div>
+
+    <nav class="ambient-controls" aria-label="Controles de ambiente navideño">
+      <button type="button" id="btn-music" class="ctrl-btn" aria-pressed="false" title="Reproducir o pausar melodía navideña">
+        <span class="eq-bars" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span id="music-label">Melodía</span>
+      </button>
+      <button type="button" id="btn-snow" class="ctrl-btn" title="Cambiar estilo de nieve">
+        <span aria-hidden="true">❄️</span>
+        <span id="snow-label">Nieve: Suave</span>
+      </button>
+      <button type="button" id="btn-fireworks" class="ctrl-btn ctrl-btn-accent" title="Lanzar fuegos artificiales festivos">
+        <span aria-hidden="true">🎆</span>
+        <span>Celebrar</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="page-content">
+    <!-- Hero Section -->
+    <section class="hero" id="inicio">
+      <div id="personal-banner" class="personal-banner" hidden>
+        <span class="sparkle-icon" aria-hidden="true">✨</span>
+        <span id="personal-banner-text"></span>
+      </div>
+
+      <div class="hero-badge reveal-up">
+        <span class="badge-dot" aria-hidden="true"></span>
+        <span>Un mensaje especial de Navidad y Año Nuevo</span>
+      </div>
+
+      <h1 class="hero-title reveal-up delay-1">
+        ¡Feliz Navidad a <span class="gold-text">todo este gran equipo!</span>
+      </h1>
+
+      <p class="hero-lead reveal-up delay-2">
+        Gracias por el compromiso, la calidez humana y el compañerismo que hacen especial cada jornada.
+        Que esta Navidad ilumine sus hogares con paz, salud y alegría, y que el nuevo año nos regale
+        grandes momentos y sueños cumplidos junto a quienes más quieren.
+      </p>
+
+      <div class="hero-actions reveal-up delay-3">
+        <a href="#arbol-section" class="btn btn-gold">
+          <span aria-hidden="true">🎄</span> Decorar el Árbol de Deseos
+        </a>
+        <a href="#regalo-section" class="btn btn-glass">
+          <span aria-hidden="true">🎁</span> Abrir tu Regalo Sorpresa
+        </a>
+        <a href="#dedicatoria-section" class="btn btn-glass">
+          <span aria-hidden="true">💌</span> Crear Dedicatoria
+        </a>
+      </div>
+
+      <!-- Smart Live Countdown -->
+      <div class="countdown-card reveal-up delay-4" aria-live="polite">
+        <div class="countdown-header">
+          <span id="countdown-title" class="countdown-title">Cuenta regresiva para Navidad</span>
+          <div class="countdown-tabs" role="tablist" aria-label="Seleccionar fecha objetivo">
+            <button type="button" class="cd-tab active" data-target="christmas" role="tab" aria-selected="true">Navidad</button>
+            <button type="button" class="cd-tab" data-target="newyear" role="tab" aria-selected="false">Año Nuevo</button>
+          </div>
+        </div>
+        <div class="countdown-grid" id="countdown-grid">
+          <div class="cd-box">
+            <span class="cd-num" id="cd-days">00</span>
+            <span class="cd-unit">Días</span>
+          </div>
+          <div class="cd-box">
+            <span class="cd-num" id="cd-hours">00</span>
+            <span class="cd-unit">Horas</span>
+          </div>
+          <div class="cd-box">
+            <span class="cd-num" id="cd-mins">00</span>
+            <span class="cd-unit">Minutos</span>
+          </div>
+          <div class="cd-box">
+            <span class="cd-num" id="cd-secs">00</span>
+            <span class="cd-unit">Segundos</span>
+          </div>
+        </div>
+        <p id="countdown-status" class="countdown-status" hidden></p>
+      </div>
+    </section>
+
+    <!-- Interactive Section 1: Christmas Tree -->
+    <section id="arbol-section" class="section reveal-on-scroll">
+      <div class="section-heading">
+        <span class="section-eyebrow">Experiencia Interactiva</span>
+        <h2>El Árbol de los Buenos Deseos</h2>
+        <p>Haz clic en las esferas luminosas para descubrir cada mensaje, cambia las luces o toca cualquier rama del árbol para colgar tu propio deseo.</p>
+      </div>
+
+      <div class="tree-layout">
+        <!-- Tree Visual Stage -->
+        <div class="tree-stage-card">
+          <div class="tree-instruction" id="tree-hint">
+            ✨ Toca una esfera para leer su deseo o haz clic en el pino para colocar una nueva
+          </div>
+
+          <div class="tree-svg-wrapper">
+            <svg id="christmas-tree" viewBox="0 0 420 500" role="img" aria-label="Árbol de Navidad interactivo">
+              <defs>
+                <radialGradient id="treeGlow" cx="50%" cy="48%" r="48%">
+                  <stop offset="0%" stop-color="#f5c84c" stop-opacity="0.24" />
+                  <stop offset="65%" stop-color="#15803d" stop-opacity="0.09" />
+                  <stop offset="100%" stop-color="#07111f" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="pineTop" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#228b5a" />
+                  <stop offset="100%" stop-color="#115336" />
+                </linearGradient>
+                <linearGradient id="pineMid" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1d7a4f" />
+                  <stop offset="100%" stop-color="#0d442c" />
+                </linearGradient>
+                <linearGradient id="pineLow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#176943" />
+                  <stop offset="100%" stop-color="#093521" />
+                </linearGradient>
+                <linearGradient id="goldStarGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fff4b8" />
+                  <stop offset="50%" stop-color="#f7c948" />
+                  <stop offset="100%" stop-color="#d98a16" />
+                </linearGradient>
+                <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Ambient Halo -->
+              <circle cx="210" cy="250" r="195" fill="url(#treeGlow)" />
+
+              <!-- Snow Base -->
+              <ellipse cx="210" cy="456" rx="158" ry="22" fill="rgba(226, 240, 255, 0.16)" />
+              <ellipse cx="210" cy="453" rx="120" ry="14" fill="rgba(255, 255, 255, 0.22)" />
+
+              <!-- Trunk -->
+              <rect x="188" y="395" width="44" height="56" rx="8" fill="#5c3a21" />
+              <rect x="196" y="395" width="12" height="56" fill="#744b2c" opacity="0.55" />
+
+              <!-- Decorative Mini Presents Under Tree -->
+              <g class="mini-presents">
+                <rect x="116" y="420" width="38" height="32" rx="4" fill="#c9384a" />
+                <rect x="132" y="420" width="6" height="32" fill="#f7c948" />
+                <rect x="116" y="433" width="38" height="5" fill="#f7c948" />
+
+                <rect x="266" y="424" width="42" height="28" rx="4" fill="#1e6494" />
+                <rect x="284" y="424" width="6" height="28" fill="#fde68a" />
+                <rect x="266" y="435" width="42" height="5" fill="#fde68a" />
+              </g>
+
+              <!-- Clickable Pine Layers -->
+              <g id="tree-foliage" class="tree-foliage">
+                <!-- Bottom Layer -->
+                <path d="M210 250 L62 406 Q136 424 210 408 Q284 424 358 406 Z" fill="url(#pineLow)" stroke="rgba(255,255,255,0.14)" stroke-width="1.5" />
+                <!-- Lower-Mid Layer -->
+                <path d="M210 185 L85 332 Q148 350 210 335 Q272 350 335 332 Z" fill="url(#pineMid)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+                <!-- Upper-Mid Layer -->
+                <path d="M210 124 L112 256 Q161 271 210 258 Q259 271 308 256 Z" fill="url(#pineTop)" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
+                <!-- Top Crown Layer -->
+                <path d="M210 74 L140 182 Q175 194 210 184 Q245 194 280 182 Z" fill="url(#pineTop)" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+              </g>
+
+              <!-- Golden Garlands -->
+              <g fill="none" stroke="rgba(247, 201, 72, 0.42)" stroke-width="2.5" stroke-dasharray="4 6" pointer-events="none">
+                <path d="M152 162 Q210 192 268 164" />
+                <path d="M126 232 Q210 272 294 236" />
+                <path d="M100 308 Q210 356 320 310" />
+                <path d="M78 384 Q210 432 342 384" />
+              </g>
+
+              <!-- Animated String Lights -->
+              <g id="tree-lights" pointer-events="none">
+                <circle class="tree-light" cx="165" cy="168" r="4.5" />
+                <circle class="tree-light" cx="210" cy="177" r="4.5" />
+                <circle class="tree-light" cx="254" cy="169" r="4.5" />
+                <circle class="tree-light" cx="140" cy="240" r="5" />
+                <circle class="tree-light" cx="186" cy="252" r="5" />
+                <circle class="tree-light" cx="234" cy="252" r="5" />
+                <circle class="tree-light" cx="279" cy="241" r="5" />
+                <circle class="tree-light" cx="116" cy="316" r="5" />
+                <circle class="tree-light" cx="164" cy="330" r="5" />
+                <circle class="tree-light" cx="212" cy="334" r="5" />
+                <circle class="tree-light" cx="260" cy="329" r="5" />
+                <circle class="tree-light" cx="304" cy="316" r="5" />
+                <circle class="tree-light" cx="98" cy="390" r="5.2" />
+                <circle class="tree-light" cx="152" cy="404" r="5.2" />
+                <circle class="tree-light" cx="210" cy="409" r="5.2" />
+                <circle class="tree-light" cx="268" cy="404" r="5.2" />
+                <circle class="tree-light" cx="322" cy="390" r="5.2" />
+              </g>
+
+              <!-- Dynamic Ornaments Layer -->
+              <g id="ornaments-layer"></g>
+
+              <!-- Interactive Top Star -->
+              <g id="tree-star" class="tree-star" tabindex="0" role="button" aria-label="Estrella navideña: haz clic para iluminar">
+                <circle cx="210" cy="64" r="28" fill="rgba(247, 201, 72, 0.22)" class="star-halo" />
+                <polygon
+                  points="210,32 218,53 241,55 223,69 229,91 210,78 191,91 197,69 179,55 202,53"
+                  fill="url(#goldStarGrad)"
+                  filter="url(#softGlow)"
+                />
+              </g>
+            </svg>
+
+            <!-- Active Ornament Wish Card -->
+            <div id="ornament-popover" class="ornament-popover" role="status" aria-live="polite">
+              <div class="popover-badge" id="popover-dot"></div>
+              <div class="popover-body">
+                <div class="popover-meta">
+                  <strong id="popover-author">Ricardo Montecinos</strong>
+                  <span id="popover-tag">Deseo destacado</span>
+                </div>
+                <p id="popover-message">Que la unión y la alegría nos acompañen en cada nuevo desafío.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Light Mode Selector -->
+          <div class="light-controls" aria-label="Estilo de luces del árbol">
+            <span class="light-controls-label">Luces:</span>
+            <button type="button" class="light-btn active" data-lights="warm">Cálidas</button>
+            <button type="button" class="light-btn" data-lights="festive">Multicolor</button>
+            <button type="button" class="light-btn" data-lights="aurora">Aurora</button>
+            <button type="button" id="btn-star-magic" class="light-btn light-btn-star">⭐ Brillo Estelar</button>
+          </div>
+        </div>
+
+        <!-- Ornament Creator Form -->
+        <div class="tree-form-card">
+          <h3>Cuelga tu Esfera de Buenos Deseos</h3>
+          <p class="form-subtext">
+            Escribe un mensaje para tus compañeros y añádelo al árbol y al muro navideño.
+          </p>
+
+          <form id="ornament-form" novalidate>
+            <div class="field-group">
+              <label for="wish-author">Tu nombre</label>
+              <input type="text" id="wish-author" maxlength="40" placeholder="Ej. Carolina, Andrés, Equipo..." required />
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Color de tu esfera</span>
+              <div class="color-swatches" role="radiogroup" aria-label="Color de la esfera">
+                <button type="button" class="swatch active" data-color="#f5c84c" data-name="Oro" style="--sw:#f5c84c" aria-label="Oro" aria-checked="true" role="radio"></button>
+                <button type="button" class="swatch" data-color="#ef476f" data-name="Carmesí" style="--sw:#ef476f" aria-label="Carmesí" aria-checked="false" role="radio"></button>
+                <button type="button" class="swatch" data-color="#2ec4b6" data-name="Esmeralda" style="--sw:#2ec4b6" aria-label="Esmeralda" aria-checked="false" role="radio"></button>
+                <button type="button" class="swatch" data-color="#60a5fa" data-name="Zafiro" style="--sw:#60a5fa" aria-label="Zafiro" aria-checked="false" role="radio"></button>
+                <button type="button" class="swatch" data-color="#c084fc" data-name="Amatista" style="--sw:#c084fc" aria-label="Amatista" aria-checked="false" role="radio"></button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="label-row">
+                <label for="wish-text">Tu deseo navideño</label>
+                <span id="char-count" class="char-count">0 / 150</span>
+              </div>
+              <textarea id="wish-text" rows="3" maxlength="150" placeholder="Escribe un buen deseo de Navidad o Año Nuevo para todo el equipo..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-gold btn-full">
+              <span aria-hidden="true">✨</span> Colgar Esfera en el Árbol
+            </button>
+            <p id="form-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Section 2: Surprise Gift Box -->
+    <section id="regalo-section" class="section reveal-on-scroll">
+      <div class="section-heading">
+        <span class="section-eyebrow">Sorpresa Navideña</span>
+        <h2>Abre tu Regalo de Fin de Año</h2>
+        <p>Toca el regalo para desatar el lazo y descubrir un mensaje especial de inspiración para el año que comienza.</p>
+      </div>
+
+      <div class="gift-stage">
+        <button type="button" id="gift-box-btn" class="gift-box-btn" aria-label="Abrir regalo sorpresa">
+          <div class="gift-glow" aria-hidden="true"></div>
+          <div class="gift-visual" id="gift-visual">
+            <div class="gift-lid">
+              <div class="gift-bow">
+                <span class="bow-loop bow-left"></span>
+                <span class="bow-loop bow-right"></span>
+                <span class="bow-knot"></span>
+              </div>
+              <div class="lid-box">
+                <span class="lid-ribbon"></span>
+              </div>
+            </div>
+            <div class="gift-body">
+              <span class="body-ribbon-v"></span>
+              <span class="body-ribbon-h"></span>
+            </div>
+          </div>
+          <span class="gift-cta-pill" id="gift-cta-pill">👆 Haz clic para abrir tu regalo</span>
+        </button>
+
+        <div id="gift-card-reveal" class="gift-card-reveal" hidden>
+          <div class="gift-card-icon" id="gift-icon" aria-hidden="true">🌟</div>
+          <span class="gift-card-tag">Tu deseo especial para el nuevo año</span>
+          <h3 id="gift-title">Nuevos Horizontes y Alegría</h3>
+          <p id="gift-message"></p>
+          <button type="button" id="btn-next-gift" class="btn btn-glass">
+            <span aria-hidden="true">🎁</span> Descubrir otro regalo
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Section 3: Personalized Holiday Card & Link Generator -->
+    <section id="dedicatoria-section" class="section reveal-on-scroll">
+      <div class="section-heading">
+        <span class="section-eyebrow">Comparte la Magia</span>
+        <h2>Generador de Dedicatorias Navideñas</h2>
+        <p>Personaliza una tarjeta para un compañero o para todo el equipo y comparte un enlace único con su nombre.</p>
+      </div>
+
+      <div class="card-gen-layout">
+        <div class="card-gen-controls">
+          <div class="field-group">
+            <label for="card-recipient">¿Para quién es el saludo?</label>
+            <input type="text" id="card-recipient" maxlength="45" placeholder="Ej. Ana, Carlos, Todo el Equipo..." />
+          </div>
+
+          <div class="field-group">
+            <label for="card-sender">Firmado por</label>
+            <input type="text" id="card-sender" maxlength="45" value="Ricardo Montecinos" />
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Tono del mensaje</span>
+            <div class="tone-pills" role="group" aria-label="Elegir tono de la dedicatoria">
+              <button type="button" class="tone-btn active" data-tone="gratitud">🌟 Gratitud</button>
+              <button type="button" class="tone-btn" data-tone="exito">🚀 Éxitos</button>
+              <button type="button" class="tone-btn" data-tone="paz">🕊️ Paz y Familia</button>
+              <button type="button" class="tone-btn" data-tone="alegria">🥂 Alegría</button>
+            </div>
+          </div>
+
+          <button type="button" id="btn-new-phrase" class="btn btn-gold btn-full">
+            <span aria-hidden="true">✨</span> Inspirar Nuevo Mensaje
+          </button>
+        </div>
+
+        <!-- Live Holiday Postcard Preview -->
+        <div class="postcard-wrapper">
+          <article class="postcard" id="postcard-preview" aria-live="polite">
+            <div class="postcard-corner pc-tl" aria-hidden="true"></div>
+            <div class="postcard-corner pc-tr" aria-hidden="true"></div>
+            <div class="postcard-corner pc-bl" aria-hidden="true"></div>
+            <div class="postcard-corner pc-br" aria-hidden="true"></div>
+
+            <span class="postcard-stamp" aria-hidden="true">🎄 Edición Especial</span>
+            <h3 class="postcard-to" id="preview-to">Querido equipo,</h3>
+            <p class="postcard-body" id="preview-body"></p>
+            <div class="postcard-footer">
+              <span class="postcard-closing">Con los mejores deseos,</span>
+              <strong class="postcard-from" id="preview-from">Ricardo Montecinos</strong>
+            </div>
+          </article>
+
+          <div class="postcard-actions">
+            <button type="button" id="btn-copy-card" class="btn btn-glass">
+              <span aria-hidden="true">📋</span> <span id="copy-card-label">Copiar Texto</span>
+            </button>
+            <button type="button" id="btn-share-url" class="btn btn-gold">
+              <span aria-hidden="true">🔗</span> <span id="share-url-label">Copiar Enlace Personalizado</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Section 4: Team Wish Wall -->
+    <section id="muro-section" class="section reveal-on-scroll">
+      <div class="section-heading">
+        <span class="section-eyebrow">Espíritu de Equipo</span>
+        <h2>Muro de Gratitud y Buenos Deseos</h2>
+        <p>Mensajes para celebrar lo vivido este año y brindar por lo que viene. ¡Deja tu reacción o suma el tuyo desde el árbol!</p>
+      </div>
+
+      <div id="wishes-grid" class="wishes-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-quote">
+        “Que la paz de esta Navidad nos inspire y la energía del nuevo año nos impulse a seguir creciendo juntos.”
+      </p>
+      <p class="footer-sign">
+        Con afecto, <strong>Ricardo Montecinos</strong> • ¡Felices Fiestas!
+      </p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
