@@ -1002,7 +1002,7 @@
 
   function updatePostcardPreview() {
     const recipient = recipientInput.value.trim();
-    const sender = senderInput.value.trim() || 'Ricardo Montecinos';
+    const sender = senderInput.value.trim() || 'Grupo Doria Medina';
     const list = toneTemplates[currentTone] || toneTemplates.gratitud;
     const msg = list[phraseIndices[currentTone] % list.length];
 
@@ -1044,7 +1044,7 @@
   document.getElementById('btn-share-url').addEventListener('click', async () => {
     const url = new URL(window.location.href);
     const recipient = recipientInput.value.trim();
-    const sender = senderInput.value.trim() || 'Ricardo Montecinos';
+    const sender = senderInput.value.trim() || 'Grupo Doria Medina';
 
     if (recipient) {
       url.searchParams.set('para', recipient);
@@ -1052,7 +1052,7 @@
       url.searchParams.delete('para');
     }
     url.searchParams.set('tono', currentTone);
-    if (sender !== 'Ricardo Montecinos') {
+    if (sender !== 'Grupo Doria Medina') {
       url.searchParams.set('de', sender);
     } else {
       url.searchParams.delete('de');
@@ -1093,7 +1093,7 @@
       recipientInput.value = cleanPara;
       const banner = document.getElementById('personal-banner');
       const bannerText = document.getElementById('personal-banner-text');
-      const senderName = (de && de.trim()) ? de.trim().slice(0, 45) : 'Ricardo Montecinos';
+      const senderName = (de && de.trim()) ? de.trim().slice(0, 45) : 'Grupo Doria Medina';
       bannerText.textContent = `Saludo especial para ${cleanPara} • De parte de ${senderName}`;
       banner.hidden = false;
       setTimeout(celebrateFireworksShow, 650);
